@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import {
   Tabs,
   TabList,
@@ -6,14 +7,26 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { BottomTabInset, Colors, MaxContentWidth } from '@/constants/theme';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+const TAB_ICONS = {
+  index: { ios: 'house.fill', android: 'home', web: 'home' },
+  explore: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  create: { ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' },
+  notifications: { ios: 'bell.fill', android: 'notifications', web: 'notifications' },
+  profile: { ios: 'person.fill', android: 'person', web: 'person' },
+} as const;
+
+const TAB_LABELS = {
+  index: 'Home',
+  explore: 'Explore',
+  create: 'Create',
+  notifications: 'Alerts',
+  profile: 'Profile',
+} as const;
 
 export default function AppTabs() {
   return (
@@ -21,11 +34,20 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+          <TabTrigger name="index" href="/" asChild>
+            <TabButton tab="index" />
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="explore" href={'/explore' as Href} asChild>
+            <TabButton tab="explore" />
+          </TabTrigger>
+          <TabTrigger name="create" href={'/create' as Href} asChild>
+            <TabButton tab="create" />
+          </TabTrigger>
+          <TabTrigger name="notifications" href={'/notifications' as Href} asChild>
+            <TabButton tab="notifications" />
+          </TabTrigger>
+          <TabTrigger name="profile" href={'/profile' as Href} asChild>
+            <TabButton tab="profile" />
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -33,83 +55,53 @@ export default function AppTabs() {
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+function TabButton({
+  tab,
+  isFocused,
+  ...props
+}: TabTriggerSlotProps & { tab: keyof typeof TAB_ICONS }) {
+  const icon = TAB_ICONS[tab];
+
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable
+      {...props}
+      accessibilityLabel={TAB_LABELS[tab]}
+      style={({ pressed }) => [styles.tabBtn, pressed && styles.pressed]}>
+      <SymbolView
+        name={icon}
+        size={24}
+        tintColor={isFocused ? Colors.primary : Colors.textMuted}
+      />
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
-
+function CustomTabList(props: TabListProps) {
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
+    <View {...props} style={styles.tabList}>
+      <View style={styles.inner}>{props.children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
+  tabList: {
     position: 'absolute',
+    bottom: 0,
     width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
+    paddingBottom: BottomTabInset,
+    paddingTop: 8,
+    backgroundColor: Colors.card,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
     alignItems: 'center',
-    flexDirection: 'row',
   },
-  innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
+  inner: {
     flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
     maxWidth: MaxContentWidth,
+    width: '100%',
+    justifyContent: 'space-around',
   },
-  brandText: {
-    marginRight: 'auto',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
-  },
+  tabBtn: { flex: 1, alignItems: 'center', paddingVertical: 10 },
+  pressed: { opacity: 0.7 },
 });

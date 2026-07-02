@@ -1,56 +1,69 @@
-# Welcome to your Expo app 👋
+# Alma Matter
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile fundraising app for **students** and **young alumni** — combining GoFundMe-style donation clarity with an Instagram-inspired, image-first browsing experience.
 
-## Get started
+Built with **Expo SDK 57**, **React Native**, **TypeScript**, and **Expo Router**.
 
-1. Install dependencies
+## What it does
 
-   ```bash
-   npm install
-   ```
+- **Home** — Full-screen vertical feed of campus campaigns (one per screen)
+- **Explore** — Search and filter by category, trending, or urgency
+- **Create** — 3-step campaign wizard with photo upload
+- **Notifications** — Donations, comments, milestones
+- **Profile** — Your campaigns, saved causes, followed societies
 
-2. Start the app
+All data is stored locally (AsyncStorage) with rich seed content. The architecture is ready to plug in auth, payments, and a real API later.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run the app
 
 ```bash
-npm run reset-project
+npm install
+npm run ios      # Build & run on iOS simulator (recommended — includes native modules)
+npm start        # Start Metro for an already-installed dev build
+npm run android  # Android dev build
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+> **Note:** Use the **Alma Matter** dev client on the simulator, not Expo Go, because the app uses AsyncStorage and image picker natively.
 
-### Other setup steps
+## Project structure
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```
+src/
+  app/
+    (tabs)/           # Home, Explore, Create, Notifications, Profile
+    campaign/[id].tsx # Campaign detail
+    society/[id].tsx  # Society profile
+  components/
+    feed/             # FeedCard, MediaCarousel
+    campaign/         # DonateSheet, ProgressBar, TrustBlock, etc.
+    explore/          # FilterChips, ExploreCampaignCard
+    social/           # CommentSection
+    profile/          # ProfileHeader
+    shared/           # AppText, Avatar, ActionButton, Toast
+  lib/
+    types.ts          # Data models
+    seed-data.ts      # Sample campaigns & societies
+    app-context.tsx   # Global state + persistence
+    api/              # Mock API layer (swap for REST later)
+    storage.ts        # AsyncStorage helpers
+  constants/
+    theme.ts          # Alma Matter design tokens
+```
 
-## Learn more
+## Architecture notes
 
-To learn more about developing your project with Expo, look at the following resources:
+- **`AppProvider`** holds campaigns, donations, comments, likes, saves, follows, and notifications. All mutations persist to `@alma-matter/data`.
+- **`lib/api/`** exposes thin service functions (`campaignsApi`, `socialApi`, `notificationsApi`) so screens stay decoupled from storage.
+- **Future backend:** Replace `loadAppData` / `saveAppData` with API calls; types and screen components stay the same.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Tech stack
 
-## Join the community
+- Expo Router (file-based navigation)
+- AsyncStorage (local persistence)
+- expo-image + expo-image-picker (media)
+- expo-sharing (share campaigns)
+- react-native-reanimated (available for future animations)
 
-Join our community of developers creating universal apps.
+## License
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+See [LICENSE](LICENSE).
