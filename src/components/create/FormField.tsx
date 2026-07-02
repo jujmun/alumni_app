@@ -25,18 +25,20 @@ export function FormField({ label, error, style, ...props }: FormFieldProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: Spacing.lg },
-  label: { marginBottom: Spacing.sm },
+  wrap: { marginBottom: Spacing.xl },
+  label: { marginBottom: Spacing.md },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: Radius.md,
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md + 2,
     fontFamily: Fonts.sans.regular,
-    fontSize: 15,
+    fontSize: 16,
+    lineHeight: 22,
     color: Colors.text,
     backgroundColor: Colors.card,
   },
-  multiline: { minHeight: 100, textAlignVertical: 'top' },
-  error: { color: Colors.error, fontSize: 13, marginTop: Spacing.xs },
+  multiline: { minHeight: 120, paddingTop: Spacing.md + 2, textAlignVertical: 'top' },
+  error: { color: Colors.error, fontSize: 13, marginTop: Spacing.sm, lineHeight: 18 },
 });

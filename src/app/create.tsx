@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +10,8 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter, type Href } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FormField } from '@/components/create/FormField';
 import { StepIndicator } from '@/components/create/StepIndicator';
@@ -20,7 +21,7 @@ import { AppText } from '@/components/shared/AppText';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
-import { CATEGORIES, type Category } from '@/lib/types';
+import type { Category } from '@/lib/types';
 
 import { DEFAULT_CAMPAIGN_IMAGE } from '@/lib/sample-images';
 
@@ -28,6 +29,7 @@ const DEFAULT_IMAGE = DEFAULT_CAMPAIGN_IMAGE;
 
 export default function CreateScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { addCampaign, currentUser } = useApp();
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
@@ -125,26 +127,41 @@ export default function CreateScreen() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer padded tabBarInset={false}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <AppText variant="title" style={styles.heading}>
-          Create campaign
-        </AppText>
+        <View style={styles.topBar}>
+          <Pressable onPress={() => router.back()} hitSlop={12} style={styles.closeBtn}>
+            <SymbolView
+              name={{ ios: 'xmark', android: 'close', web: 'close' }}
+              size={22}
+              tintColor={Colors.text}
+            />
+          </Pressable>
+          <AppText variant="title" style={styles.heading}>
+            Create campaign
+          </AppText>
+          <View style={styles.closeBtn} />
+        </View>
+
         <StepIndicator current={step} labels={['Basics', 'Funding', 'Media']} />
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}>
           {step === 0 && (
             <>
               <FormField label="Campaign title" value={title} onChangeText={setTitle} placeholder="What are you raising for?" />
               <FormField label="Society / club" value={societyName} onChangeText={setSocietyName} placeholder="e.g. Rugby Club" />
               <FormField label="Campus" value={campus} onChangeText={setCampus} placeholder="Your university or college" />
-              <AppText variant="label" muted style={styles.catLabel}>
+              <AppText variant="label" muted style={styles.sectionLabel}>
                 Category
               </AppText>
               <FilterChips
                 selected={category}
                 onSelect={(v) => setCategory(v as Category)}
                 options={CATEGORY_OPTIONS.filter((c) => c.value !== 'All')}
+                style={styles.categoryChips}
               />
             </>
           )}
@@ -160,7 +177,7 @@ export default function CreateScreen() {
 
           {step === 2 && (
             <>
-              <AppText variant="label" muted>
+              <AppText variant="label" muted style={styles.sectionLabel}>
                 Cover image
               </AppText>
               <Pressable onPress={pickCover} style={styles.imagePicker}>
@@ -171,7 +188,7 @@ export default function CreateScreen() {
                 )}
               </Pressable>
 
-              <AppText variant="label" muted style={styles.catLabel}>
+              <AppText variant="label" muted style={styles.sectionLabel}>
                 Extra images (optional)
               </AppText>
               <Pressable onPress={pickExtra} style={styles.addImageBtn}>
@@ -198,7 +215,7 @@ export default function CreateScreen() {
           {error ? <AppText style={styles.error}>{error}</AppText> : null}
         </ScrollView>
 
-        <View style={styles.footer}>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
           {step > 0 && (
             <ActionButton label="Back" variant="secondary" onPress={() => setStep(step - 1)} style={styles.backBtn} compact />
           )}
@@ -215,47 +232,64 @@ export default function CreateScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  heading: { color: Colors.primary, paddingTop: Spacing.md },
-  scroll: { paddingBottom: Spacing.lg },
-  catLabel: { marginBottom: Spacing.sm, marginTop: Spacing.sm },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+  },
+  closeBtn: { width: 44, alignItems: 'center' },
+  heading: { color: Colors.primary, flex: 1, textAlign: 'center' },
+  scroll: {
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.xxl,
+    gap: Spacing.xs,
+  },
+  sectionLabel: { marginBottom: Spacing.md, marginTop: Spacing.sm },
+  categoryChips: { marginBottom: Spacing.lg },
   imagePicker: {
-    height: 160,
+    height: 180,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.border,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.xl,
     overflow: 'hidden',
   },
   preview: { width: '100%', height: '100%' },
   addImageBtn: {
-    padding: Spacing.md,
+    paddingVertical: Spacing.md + 2,
+    paddingHorizontal: Spacing.lg,
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.accent,
     alignItems: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.lg,
   },
-  addImageText: { fontFamily: Fonts.sans.semiBold, color: Colors.accent },
+  addImageText: { fontFamily: Fonts.sans.semiBold, color: Colors.accent, fontSize: 15 },
   thumb: { width: 80, height: 80, borderRadius: Radius.sm, marginRight: Spacing.sm, marginBottom: Spacing.sm },
   review: {
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.card,
     padding: Spacing.lg,
     borderRadius: Radius.lg,
-    gap: Spacing.sm,
-    marginTop: Spacing.md,
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   reviewTitle: { color: Colors.primary },
-  error: { color: Colors.error, marginTop: Spacing.md },
+  error: { color: Colors.error, marginTop: Spacing.lg, lineHeight: 20 },
   footer: {
     flexDirection: 'row',
-    gap: Spacing.sm,
-    paddingBottom: Spacing.md,
-    paddingTop: Spacing.md,
+    gap: Spacing.md,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.sm,
     borderTopWidth: 1,
     borderTopColor: Colors.border,
+    backgroundColor: Colors.background,
   },
   backBtn: { flex: 1 },
   nextBtn: { flex: 2 },

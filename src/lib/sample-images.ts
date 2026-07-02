@@ -16,6 +16,7 @@ export const SAMPLE_IMAGES = {
     priya: img('1438761681033-6461ffad8d80'),
     james: img('1507003211169-0a1dd7228f2d'),
     maya: img('1544005313-94ddf0286df2'),
+    sarah: img('1573496359142-b8d87734a5a2'),
   },
   societies: {
     rugby: img('1431324155629-1a6deb1dec8d'),

@@ -1,4 +1,4 @@
-import type { AppData } from './types';
+import type { AppData, AppPerspective, PerspectivePresetSlice } from './types';
 import { DEFAULT_ENGAGEMENT } from './engagement';
 import { SAMPLE_IMAGES, imagesForCategory } from './sample-images';
 
@@ -36,6 +36,14 @@ export const SEED_DATA: AppData = {
       school: 'Northfield College',
       bio: 'Student Union Charity Rep',
       avatarUrl: SAMPLE_IMAGES.avatars.maya,
+      verified: true,
+    },
+    {
+      id: 'user-5',
+      name: 'Dr. Sarah Webb',
+      school: 'Westbridge University',
+      bio: 'Director of Development · Campus fundraising oversight',
+      avatarUrl: SAMPLE_IMAGES.avatars.sarah,
       verified: true,
     },
   ],
@@ -414,6 +422,137 @@ export const SEED_DATA: AppData = {
       updates: [],
     },
   ],
+  stories: [
+    {
+      id: 'st-1',
+      societyId: 'soc-1',
+      campaignId: 'c1',
+      createdAt: '2026-07-02T06:00:00.000Z',
+      expiresAt: '2026-07-03T06:00:00.000Z',
+      slides: [
+        {
+          id: 'st-1-s1',
+          mediaUrl: SAMPLE_IMAGES.sports[0],
+          caption: '70% funded — we are so close! Thank you to everyone who has supported us.',
+        },
+        {
+          id: 'st-1-s2',
+          mediaUrl: SAMPLE_IMAGES.sports[1],
+          caption: 'Training camp this week — the squad is ready for Amsterdam.',
+        },
+        {
+          id: 'st-1-s3',
+          mediaUrl: SAMPLE_IMAGES.sports[2],
+          caption: 'Every donation helps cover travel and kit costs for the tour.',
+        },
+      ],
+    },
+    {
+      id: 'st-2',
+      societyId: 'soc-2',
+      campaignId: 'c2',
+      createdAt: '2026-07-02T08:00:00.000Z',
+      expiresAt: '2026-07-03T08:00:00.000Z',
+      slides: [
+        {
+          id: 'st-2-s1',
+          mediaUrl: SAMPLE_IMAGES.arts[0],
+          caption: 'Costume fittings are underway — they look incredible thanks to your support.',
+        },
+        {
+          id: 'st-2-s2',
+          mediaUrl: SAMPLE_IMAGES.arts[1],
+          caption: 'Opening night is three weeks away. Help us finish the set build.',
+        },
+        {
+          id: 'st-2-s3',
+          mediaUrl: SAMPLE_IMAGES.arts[2],
+          caption: 'Spring Production: The Tempest needs your help to reach the stage.',
+        },
+      ],
+    },
+    {
+      id: 'st-3',
+      societyId: 'soc-4',
+      campaignId: 'c3',
+      createdAt: '2026-07-01T14:00:00.000Z',
+      expiresAt: '2026-07-02T14:00:00.000Z',
+      slides: [
+        {
+          id: 'st-3-s1',
+          mediaUrl: SAMPLE_IMAGES.emergency[0],
+          caption: 'Your donations helped cover rent and travel for three students in crisis.',
+        },
+        {
+          id: 'st-3-s2',
+          mediaUrl: SAMPLE_IMAGES.emergency[1],
+          caption: '3 students supported this month — the hardship fund is making a difference.',
+        },
+      ],
+    },
+    {
+      id: 'st-4',
+      societyId: 'soc-3',
+      campaignId: 'c4',
+      createdAt: '2026-07-02T10:00:00.000Z',
+      expiresAt: '2026-07-03T10:00:00.000Z',
+      slides: [
+        {
+          id: 'st-4-s1',
+          mediaUrl: SAMPLE_IMAGES.equipment[0],
+          caption: 'We have enough to order our first shared lens — workshops start next month.',
+        },
+        {
+          id: 'st-4-s2',
+          mediaUrl: SAMPLE_IMAGES.equipment[1],
+          caption: 'Help us fund more gear so every member can learn on professional equipment.',
+        },
+      ],
+    },
+    {
+      id: 'st-5',
+      societyId: 'soc-4',
+      campaignId: 'c10',
+      createdAt: '2026-07-01T20:00:00.000Z',
+      expiresAt: '2026-07-02T20:00:00.000Z',
+      slides: [
+        {
+          id: 'st-5-s1',
+          mediaUrl: SAMPLE_IMAGES.charity[0],
+          caption: 'This week we served 92 students — thank you for keeping the pantry open.',
+        },
+        {
+          id: 'st-5-s2',
+          mediaUrl: SAMPLE_IMAGES.charity[1],
+          caption: 'Shelves restocked with essentials — rice, pasta, and toiletries.',
+        },
+        {
+          id: 'st-5-s3',
+          mediaUrl: SAMPLE_IMAGES.charity[2],
+          caption: 'Rising food prices mean we need regular donations to keep shelves full.',
+        },
+      ],
+    },
+    {
+      id: 'st-6',
+      societyId: 'soc-1',
+      campaignId: 'c6',
+      createdAt: '2026-07-02T04:00:00.000Z',
+      expiresAt: '2026-07-03T04:00:00.000Z',
+      slides: [
+        {
+          id: 'st-6-s1',
+          mediaUrl: SAMPLE_IMAGES.events[0],
+          caption: 'Grad ball is around the corner — help us book safe transport home.',
+        },
+        {
+          id: 'st-6-s2',
+          mediaUrl: SAMPLE_IMAGES.travel[0],
+          caption: 'Splitting coach costs still leaves a gap for students on tight budgets.',
+        },
+      ],
+    },
+  ],
   donations: [
     {
       id: 'd1',
@@ -442,29 +581,12 @@ export const SEED_DATA: AppData = {
       createdAt: '2026-03-07T10:00:00.000Z',
     },
   ],
-  comments: [
-    {
-      id: 'cm1',
-      campaignId: 'c1',
-      userId: 'user-1',
-      userName: 'Alex Chen',
-      body: 'Proud to support the squad — alumni were watching!',
-      createdAt: '2026-03-08T16:00:00.000Z',
-    },
-    {
-      id: 'cm2',
-      campaignId: 'c2',
-      userId: 'user-3',
-      userName: 'James Okafor',
-      body: 'Cannot wait to see the production.',
-      createdAt: '2026-03-06T12:00:00.000Z',
-    },
-  ],
   engagement: { ...DEFAULT_ENGAGEMENT, supportStreak: 2, lastEngagementDate: '2026-03-09', longestStreak: 5 },
   likedCampaignIds: ['c2'],
   savedCampaignIds: ['c1', 'c3'],
   followedSocietyIds: ['soc-1', 'soc-2'],
   followedUserIds: ['user-2'],
+  viewedStoryIds: [],
   notifications: [
     {
       id: 'n1',
@@ -484,14 +606,110 @@ export const SEED_DATA: AppData = {
       read: false,
       createdAt: '2026-03-05T10:00:00.000Z',
     },
-    {
-      id: 'n3',
-      type: 'comment',
-      title: 'New comment',
-      body: 'Alex Chen commented on Send Rugby to Amsterdam Tour',
-      campaignId: 'c1',
-      read: true,
-      createdAt: '2026-03-08T16:00:00.000Z',
-    },
   ],
+};
+
+export const PERSPECTIVE_LABELS: Record<AppPerspective, string> = {
+  student: 'Student view',
+  college: 'College view',
+  alumni: 'Alumni view',
+};
+
+export const PERSPECTIVE_PRESETS: Record<AppPerspective, PerspectivePresetSlice> = {
+  student: {
+    currentUserId: 'user-4',
+    likedCampaignIds: ['c1', 'c2'],
+    savedCampaignIds: ['c3', 'c5'],
+    followedSocietyIds: ['soc-4'],
+    followedUserIds: ['user-2'],
+    viewedStoryIds: [],
+    engagement: {
+      supportStreak: 1,
+      lastEngagementDate: '2026-03-09',
+      longestStreak: 3,
+      earnedBadges: ['campaign_launcher'],
+    },
+    notifications: [
+      {
+        id: 'ns1',
+        type: 'donation',
+        title: 'New donation',
+        body: 'Someone gave £25 to Emergency Hardship Fund',
+        campaignId: 'c3',
+        read: false,
+        createdAt: '2026-03-09T12:00:00.000Z',
+      },
+      {
+        id: 'ns2',
+        type: 'milestone',
+        title: 'Milestone reached',
+        body: 'Your campaign WiSTEM Mentoring Lunches hit 50% of its goal',
+        campaignId: 'c8',
+        read: false,
+        createdAt: '2026-03-08T09:00:00.000Z',
+      },
+    ],
+  },
+  alumni: {
+    currentUserId: 'user-1',
+    likedCampaignIds: ['c2'],
+    savedCampaignIds: ['c1', 'c3'],
+    followedSocietyIds: ['soc-1', 'soc-2'],
+    followedUserIds: ['user-2'],
+    viewedStoryIds: [],
+    engagement: {
+      supportStreak: 2,
+      lastEngagementDate: '2026-03-09',
+      longestStreak: 5,
+      earnedBadges: ['first_donation', 'repeat_supporter'],
+    },
+    notifications: [
+      {
+        id: 'n1',
+        type: 'donation',
+        title: 'New donation',
+        body: 'Someone gave £50 to Send Rugby to Amsterdam Tour',
+        campaignId: 'c1',
+        read: false,
+        createdAt: '2026-03-09T18:00:00.000Z',
+      },
+      {
+        id: 'n2',
+        type: 'milestone',
+        title: 'Milestone reached',
+        body: 'Emergency Hardship Fund hit 70% of its goal',
+        campaignId: 'c3',
+        read: false,
+        createdAt: '2026-03-05T10:00:00.000Z',
+      },
+    ],
+  },
+  college: {
+    currentUserId: 'user-5',
+    likedCampaignIds: [],
+    savedCampaignIds: [],
+    followedSocietyIds: [],
+    followedUserIds: [],
+    viewedStoryIds: [],
+    engagement: { ...DEFAULT_ENGAGEMENT },
+    notifications: [
+      {
+        id: 'nc1',
+        type: 'milestone',
+        title: 'Campus milestone',
+        body: 'Westbridge campaigns collectively passed £12,000 raised this term',
+        read: false,
+        createdAt: '2026-03-09T08:00:00.000Z',
+      },
+      {
+        id: 'nc2',
+        type: 'donation',
+        title: 'High-value gift',
+        body: '£100 donation to Emergency Hardship Fund at Northfield College',
+        campaignId: 'c3',
+        read: false,
+        createdAt: '2026-03-08T14:00:00.000Z',
+      },
+    ],
+  },
 };

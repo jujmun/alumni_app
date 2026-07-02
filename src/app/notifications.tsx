@@ -1,5 +1,6 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 
 import { NotificationRow } from '@/components/notifications/NotificationRow';
 import { EmptyState, ScreenContainer } from '@/components/shared/EmptyState';
@@ -14,7 +15,7 @@ export default function NotificationsScreen() {
 
   if (isLoading) {
     return (
-      <ScreenContainer>
+      <ScreenContainer tabBarInset={false}>
         <View style={styles.loading}>
           <ActivityIndicator color={Colors.primary} />
         </View>
@@ -23,17 +24,26 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer tabBarInset={false}>
       <View style={styles.header}>
+        <Pressable onPress={() => router.back()} hitSlop={8} style={styles.backBtn}>
+          <SymbolView
+            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+            size={22}
+            tintColor={Colors.text}
+          />
+        </Pressable>
         <AppText variant="title" style={styles.heading}>
           Notifications
         </AppText>
-        {notifications.some((n) => !n.read) && (
-          <Pressable onPress={markAllNotificationsRead}>
+        {notifications.some((n) => !n.read) ? (
+          <Pressable onPress={markAllNotificationsRead} hitSlop={8}>
             <AppText variant="caption" style={styles.markAll}>
               Mark all read
             </AppText>
           </Pressable>
+        ) : (
+          <View style={styles.headerSpacer} />
         )}
       </View>
 
@@ -75,9 +85,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: Spacing.md,
     marginBottom: Spacing.md,
+    gap: Spacing.sm,
   },
-  heading: { color: Colors.primary },
-  markAll: { fontFamily: Fonts.sans.semiBold, color: Colors.primary },
+  backBtn: {
+    width: 32,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  headerSpacer: { width: 32 },
+  heading: { flex: 1, textAlign: 'center', color: Colors.text },
+  markAll: { fontFamily: Fonts.sans.semiBold, color: Colors.text, fontSize: 12 },
   list: { paddingBottom: Spacing.sm, flexGrow: 1 },
   listFlex: { flex: 1 },
 });

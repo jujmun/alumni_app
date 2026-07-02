@@ -17,6 +17,7 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { AppProvider } from '@/lib/app-context';
+import { PerspectiveGuard } from '@/components/PerspectiveGuard';
 import { Colors } from '@/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,16 +46,21 @@ export default function RootLayout() {
 
   return (
     <AppProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: Colors.background },
-        }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="campaign/[id]" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="society/[id]" options={{ animation: 'slide_from_right' }} />
-      </Stack>
+      <PerspectiveGuard>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: Colors.background },
+          }}>
+          <Stack.Screen name="welcome" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="create" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="campaign/[id]" options={{ animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="society/[id]" options={{ animation: 'slide_from_right' }} />
+        </Stack>
+      </PerspectiveGuard>
     </AppProvider>
   );
 }

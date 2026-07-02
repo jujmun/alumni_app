@@ -1,37 +1,48 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter, type Href } from 'expo-router';
 
+import { PerspectiveSwitcher, PerspectiveTrigger } from '@/components/feed/PerspectiveSwitcher';
 import { AppText } from '@/components/shared/AppText';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
 export function FeedHeader() {
   const router = useRouter();
-  const { getUnreadCount } = useApp();
+  const { getUnreadCount, perspective } = useApp();
   const unread = getUnreadCount();
+  const showCreate = perspective !== 'college';
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   return (
-    <View style={styles.bar}>
-      <Pressable onPress={() => router.push('/create' as Href)} hitSlop={12} style={styles.side}>
-        <SymbolView
-          name={{ ios: 'plus', android: 'add', web: 'add' }}
-          size={26}
-          tintColor={Colors.text}
-        />
-      </Pressable>
+    <>
+      <View style={styles.bar}>
+        {showCreate ? (
+          <Pressable onPress={() => router.push('/create' as Href)} hitSlop={12} style={styles.side}>
+            <SymbolView
+              name={{ ios: 'plus', android: 'add', web: 'add' }}
+              size={26}
+              tintColor={Colors.text}
+            />
+          </Pressable>
+        ) : (
+          <View style={styles.side} />
+        )}
 
-      <View style={styles.center}>
-        <AppText style={styles.logo}>Alma Matter</AppText>
-        <SymbolView
-          name={{ ios: 'chevron.down', android: 'arrow_drop_down', web: 'arrow_drop_down' }}
-          size={14}
-          tintColor={Colors.text}
-        />
-      </View>
+        <View style={styles.center}>
+          <PerspectiveTrigger onPress={() => setSwitcherOpen(true)} />
+        </View>
 
-      <View style={styles.sideRight}>
-        <Pressable onPress={() => router.push('/notifications' as Href)} hitSlop={8}>
+        <View style={styles.sideRight}>
+        <Pressable onPress={() => router.push('/explore' as Href)} hitSlop={8} style={styles.iconBtn}>
+          <SymbolView
+            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+            size={24}
+            tintColor={Colors.text}
+          />
+        </Pressable>
+        <Pressable onPress={() => router.push('/notifications' as Href)} hitSlop={8} style={styles.iconBtn}>
           <View style={styles.bellWrap}>
             <SymbolView
               name={{ ios: 'bell', android: 'notifications_none', web: 'notifications_none' }}
@@ -45,8 +56,11 @@ export function FeedHeader() {
             )}
           </View>
         </Pressable>
+        </View>
       </View>
-    </View>
+
+      <PerspectiveSwitcher visible={switcherOpen} onClose={() => setSwitcherOpen(false)} />
+    </>
   );
 }
 
@@ -62,9 +76,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   side: { width: 64, alignItems: 'flex-start' },
-  sideRight: { width: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  center: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  logo: { fontFamily: Fonts.display.bold, fontSize: 22, color: Colors.primary, letterSpacing: -0.5 },
+  sideRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.md,
+    minWidth: 64,
+  },
+  iconBtn: { alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center' },
   bellWrap: { position: 'relative' },
   badge: {
     position: 'absolute',

@@ -22,7 +22,6 @@ import { RecentSupporters } from '@/components/campaign/RecentSupporters';
 import { SuggestedAmounts } from '@/components/campaign/SuggestedAmounts';
 import { TrustBlock } from '@/components/campaign/TrustBlock';
 import { MediaCarousel } from '@/components/feed/MediaCarousel';
-import { CommentSection } from '@/components/social/CommentSection';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { AppText } from '@/components/shared/AppText';
 import { Avatar } from '@/components/shared/Avatar';
@@ -42,9 +41,7 @@ export default function CampaignDetailScreen() {
     getCampaignById,
     getUserById,
     getDonationsForCampaign,
-    getCommentsForCampaign,
     addDonation,
-    addComment,
     toggleLike,
     toggleSave,
     toggleFollowSociety,
@@ -54,6 +51,7 @@ export default function CampaignDetailScreen() {
     isCampaignTrending,
     reportCampaign,
     currentUser,
+    canDonate,
   } = useApp();
 
   const [donateVisible, setDonateVisible] = useState(false);
@@ -68,7 +66,6 @@ export default function CampaignDetailScreen() {
   const campaign = getCampaignById(id ?? '');
   const organizer = campaign ? getUserById(campaign.organizerId) : undefined;
   const donations = campaign ? getDonationsForCampaign(campaign.id) : [];
-  const comments = campaign ? getCommentsForCampaign(campaign.id) : [];
   const following = campaign?.societyId ? isFollowingSociety(campaign.societyId) : false;
 
   const hideToast = useCallback(() => setToast(null), []);
@@ -206,13 +203,15 @@ export default function CampaignDetailScreen() {
           </AppText>
           <AppText variant="body">{campaign.story}</AppText>
 
-          <SuggestedAmounts
-            selected={suggestedAmount}
-            onSelect={(amt) => {
-              setSuggestedAmount(amt);
-              setDonateVisible(true);
-            }}
-          />
+          {canDonate && (
+            <SuggestedAmounts
+              selected={suggestedAmount}
+              onSelect={(amt) => {
+                setSuggestedAmount(amt);
+                setDonateVisible(true);
+              }}
+            />
+          )}
 
           <CampaignUpdates updates={campaign.updates} />
 
@@ -220,20 +219,12 @@ export default function CampaignDetailScreen() {
             Recent support
           </AppText>
           {donations.length === 0 ? (
-            <AppText muted>Be the first to support this campaign.</AppText>
+            <AppText muted>
+              {canDonate ? 'Be the first to support this campaign.' : 'No donations yet.'}
+            </AppText>
           ) : (
             donations.slice(0, 5).map((d) => <DonationRow key={d.id} donation={d} />)
           )}
-
-          <CommentSection
-            comments={comments}
-            onAddComment={(body) => {
-              const badges = addComment(campaign.id, body);
-              if (badges.length > 0) {
-                setToast(`Achievement unlocked: ${BADGE_LABELS[badges[0]].title}`);
-              }
-            }}
-          />
 
           <View style={styles.socialRow}>
             <Pressable
@@ -263,41 +254,45 @@ export default function CampaignDetailScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <ActionButton label="Donate now" onPress={() => setDonateVisible(true)} />
-      </View>
+      {canDonate && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <ActionButton label="Donate now" onPress={() => setDonateVisible(true)} />
+        </View>
+      )}
 
-      <DonateSheet
-        visible={donateVisible}
-        campaignTitle={campaign.title}
-        defaultDonorName={currentUser.name}
-        initialAmount={suggestedAmount}
-        onClose={() => setDonateVisible(false)}
-        onSubmit={(params) => {
-          const result = addDonation({
-            campaignId: campaign.id,
-            donorName: params.donorName || currentUser.name,
-            amount: params.amount,
-            message: params.message,
-          });
-          setDonateVisible(false);
-          if (result.milestone) {
-            setMilestone({
-              percent: result.milestone,
-              title: campaign.title,
-              id: campaign.id,
+      {canDonate && (
+        <DonateSheet
+          visible={donateVisible}
+          campaignTitle={campaign.title}
+          defaultDonorName={currentUser.name}
+          initialAmount={suggestedAmount}
+          onClose={() => setDonateVisible(false)}
+          onSubmit={(params) => {
+            const result = addDonation({
+              campaignId: campaign.id,
+              donorName: params.donorName || currentUser.name,
+              amount: params.amount,
+              message: params.message,
             });
-          } else {
-            setToast('Thank you for your support!');
-          }
-          if (result.newBadges.length > 0) {
-            setTimeout(
-              () => setToast(`Achievement unlocked: ${BADGE_LABELS[result.newBadges[0]].title}`),
-              result.milestone ? 2000 : 0,
-            );
-          }
-        }}
-      />
+            setDonateVisible(false);
+            if (result.milestone) {
+              setMilestone({
+                percent: result.milestone,
+                title: campaign.title,
+                id: campaign.id,
+              });
+            } else {
+              setToast('Thank you for your support!');
+            }
+            if (result.newBadges.length > 0) {
+              setTimeout(
+                () => setToast(`Achievement unlocked: ${BADGE_LABELS[result.newBadges[0]].title}`),
+                result.milestone ? 2000 : 0,
+              );
+            }
+          }}
+        />
+      )}
 
       {milestone && (
         <MilestoneCelebration
@@ -339,11 +334,11 @@ const styles = StyleSheet.create({
   },
   body: { padding: Spacing.lg, gap: Spacing.md },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  category: { color: Colors.primary },
-  title: { color: Colors.primary },
+  category: { color: Colors.text },
+  title: { color: Colors.text },
   organizerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   organizerText: { flex: 1 },
-  societyLink: { fontFamily: Fonts.sans.semiBold, color: Colors.primary },
+  societyLink: { fontFamily: Fonts.sans.semiBold, color: Colors.text },
   growthPanel: { gap: Spacing.md },
   section: { marginTop: Spacing.sm },
   socialRow: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.md },

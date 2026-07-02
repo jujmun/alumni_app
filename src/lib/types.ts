@@ -39,6 +39,21 @@ export type CampaignUpdate = {
   createdAt: string;
 };
 
+export type StorySlide = {
+  id: string;
+  mediaUrl: string;
+  caption?: string;
+};
+
+export type Story = {
+  id: string;
+  societyId: string;
+  campaignId: string;
+  slides: StorySlide[];
+  createdAt: string;
+  expiresAt: string;
+};
+
 export type Campaign = {
   id: string;
   title: string;
@@ -77,19 +92,9 @@ export type Donation = {
   createdAt: string;
 };
 
-export type Comment = {
-  id: string;
-  campaignId: string;
-  userId: string;
-  userName: string;
-  body: string;
-  createdAt: string;
-};
-
 export type NotificationType =
   | 'donation'
   | 'follow'
-  | 'comment'
   | 'milestone'
   | 'save';
 
@@ -121,20 +126,35 @@ export type UserEngagement = {
 
 export type FeedMode = 'for_you' | 'following' | 'urgent';
 
+export type AppPerspective = 'student' | 'college' | 'alumni';
+
 export type AppData = {
   currentUserId: string;
   users: User[];
   societies: Society[];
   campaigns: Campaign[];
   donations: Donation[];
-  comments: Comment[];
+  stories: Story[];
   likedCampaignIds: string[];
   savedCampaignIds: string[];
   followedSocietyIds: string[];
   followedUserIds: string[];
+  viewedStoryIds: string[];
   notifications: Notification[];
   engagement: UserEngagement;
 };
+
+export type PerspectivePresetSlice = Pick<
+  AppData,
+  | 'currentUserId'
+  | 'likedCampaignIds'
+  | 'savedCampaignIds'
+  | 'followedSocietyIds'
+  | 'followedUserIds'
+  | 'viewedStoryIds'
+  | 'notifications'
+  | 'engagement'
+>;
 
 export const MILESTONE_THRESHOLDS = [25, 50, 75, 100] as const;
 export type MilestonePercent = (typeof MILESTONE_THRESHOLDS)[number];

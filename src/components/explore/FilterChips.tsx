@@ -1,21 +1,22 @@
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/shared/AppText';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CATEGORIES, type Category } from '@/lib/types';
 
 type FilterChipsProps = {
   selected: string;
   onSelect: (value: string) => void;
   options: { label: string; value: string }[];
+  style?: StyleProp<ViewStyle>;
 };
 
-export function FilterChips({ selected, onSelect, options }: FilterChipsProps) {
+export function FilterChips({ selected, onSelect, options, style }: FilterChipsProps) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={styles.scroll}
+      style={[styles.scroll, style]}
       contentContainerStyle={styles.row}>
       {options.map((opt) => {
         const active = selected === opt.value;
@@ -45,18 +46,18 @@ export const EXPLORE_FILTERS = [
   { label: 'Urgent', value: 'urgent' },
 ];
 
-export const FEED_MODES = [
-  { label: 'For you', value: 'for_you' },
-  { label: 'Following', value: 'following' },
-  { label: 'Urgent', value: 'urgent' },
-];
-
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: Spacing.sm,
+    paddingRight: Spacing.lg,
+  },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: Radius.full,
     backgroundColor: Colors.card,
     borderWidth: 1,

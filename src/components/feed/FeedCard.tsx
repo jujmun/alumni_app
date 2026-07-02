@@ -16,6 +16,7 @@ type FeedCardProps = {
   organizer?: User;
   liked: boolean;
   saved: boolean;
+  showDonate?: boolean;
   onDonate: () => void;
   onLike: () => void;
   onSave: () => void;
@@ -27,6 +28,7 @@ export function FeedCard({
   organizer,
   liked,
   saved,
+  showDonate = true,
   onDonate,
   onLike,
   onSave,
@@ -76,7 +78,9 @@ export function FeedCard({
         />
 
         <View style={styles.actions}>
-          <ActionButton label="Donate" onPress={onDonate} style={styles.donateBtn} compact />
+          {showDonate && (
+            <ActionButton label="Donate" onPress={onDonate} style={styles.donateBtn} compact />
+          )}
           <Pressable onPress={onLike} style={styles.iconBtn} hitSlop={8}>
             <SymbolView
               name={{ ios: liked ? 'heart.fill' : 'heart', android: 'favorite', web: 'favorite' }}

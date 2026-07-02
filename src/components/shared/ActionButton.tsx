@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   label: { fontSize: 15 },
   primaryLabel: { color: Colors.card },
-  secondaryLabel: { color: Colors.primary },
+  secondaryLabel: { color: Colors.text },
   ghostLabel: { color: Colors.text },
   compactLabel: { fontSize: 13 },
 });

@@ -3,12 +3,12 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Vie
 import { useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CampusDashboard } from '@/components/college/CampusDashboard';
 import { DonateSheet } from '@/components/campaign/DonateSheet';
 import { MilestoneCelebration } from '@/components/campaign/MilestoneCelebration';
 import { FeedHeader } from '@/components/feed/FeedHeader';
 import { FeedPost } from '@/components/feed/FeedPost';
-import { UpdateStories } from '@/components/feed/UpdateStories';
-import { FEED_MODES, FilterChips } from '@/components/explore/FilterChips';
+import { StoriesRow } from '@/components/feed/StoriesRow';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Toast } from '@/components/shared/Toast';
 import { Colors, Spacing } from '@/constants/theme';
@@ -25,8 +25,11 @@ export default function HomeScreen() {
     isLoading,
     getFeedCampaigns,
     getUserById,
+    getSocietyById,
+    getActiveStories,
+    markStoryViewed,
+    isStoryViewed,
     getDonationsForCampaign,
-    getCommentCount,
     isLiked,
     isSaved,
     isCampaignTrending,
@@ -36,9 +39,10 @@ export default function HomeScreen() {
     refreshData,
     currentUser,
     data,
+    perspective,
+    canDonate,
   } = useApp();
 
-  const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
   const [donateCampaign, setDonateCampaign] = useState<Campaign | null>(null);
   const [donateAmount, setDonateAmount] = useState<number | null>(25);
   const [toast, setToast] = useState<string | null>(null);
@@ -49,6 +53,7 @@ export default function HomeScreen() {
     id: string;
   } | null>(null);
 
+  const feedMode: FeedMode = perspective === 'alumni' ? 'following' : 'for_you';
   const campaigns = useMemo(() => getFeedCampaigns(feedMode), [getFeedCampaigns, feedMode]);
   const hideToast = useCallback(() => setToast(null), []);
 
@@ -76,61 +81,66 @@ export default function HomeScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: tabPadding }]}>
       <FeedHeader />
-      <UpdateStories campaigns={data.campaigns} />
 
-      <View style={styles.chips}>
-        <FilterChips
-          selected={feedMode}
-          onSelect={(v) => setFeedMode(v as FeedMode)}
-          options={FEED_MODES}
-        />
-      </View>
-
-      <FlatList
-        data={campaigns}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
-        }
-        ListEmptyComponent={
-          <EmptyState
-            title={feedMode === 'following' ? 'No followed campaigns' : 'No campaigns yet'}
-            message={
-              feedMode === 'following'
-                ? 'Follow societies from campaign pages to see their campaigns here.'
-                : 'Explore campus causes or create your first campaign.'
+      {perspective === 'college' ? (
+        <CampusDashboard refreshing={refreshing} onRefresh={onRefresh} />
+      ) : (
+        <FlatList
+            data={campaigns}
+            keyExtractor={(item) => item.id}
+            style={styles.list}
+            showsVerticalScrollIndicator={false}
+            nestedScrollEnabled
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
             }
-            actionLabel={feedMode === 'following' ? 'Explore' : 'Create campaign'}
-            onAction={() =>
-              router.push((feedMode === 'following' ? '/explore' : '/create') as Href)
+            ListHeaderComponent={
+              <StoriesRow
+                stories={getActiveStories()}
+                getSocietyById={getSocietyById}
+                isStoryViewed={isStoryViewed}
+                onMarkViewed={markStoryViewed}
+              />
             }
+            ListEmptyComponent={
+              <EmptyState
+                title={feedMode === 'following' ? 'No followed campaigns' : 'No campaigns yet'}
+                message={
+                  feedMode === 'following'
+                    ? 'Follow societies from campaign pages to see their campaigns here.'
+                    : 'Explore campus causes or create your first campaign.'
+                }
+                actionLabel={feedMode === 'following' ? 'Explore' : 'Create campaign'}
+                onAction={() =>
+                  router.push((feedMode === 'following' ? '/explore' : '/create') as Href)
+                }
+              />
+            }
+            renderItem={({ item }) => (
+              <FeedPost
+                campaign={item}
+                organizer={getUserById(item.organizerId)}
+                liked={isLiked(item.id)}
+                saved={isSaved(item.id)}
+                donations={getDonationsForCampaign(item.id)}
+                trending={isCampaignTrending(item)}
+                showDonate={canDonate}
+                onDonate={(amount) => {
+                  setDonateAmount(amount ?? 25);
+                  setDonateCampaign(item);
+                }}
+                onLike={() => toggleLike(item.id)}
+                onSave={() => {
+                  const nowSaved = toggleSave(item.id);
+                  setToast(nowSaved ? 'Saved to profile' : 'Removed from saved');
+                }}
+              />
+            )}
           />
-        }
-        renderItem={({ item }) => (
-          <FeedPost
-            campaign={item}
-            organizer={getUserById(item.organizerId)}
-            liked={isLiked(item.id)}
-            saved={isSaved(item.id)}
-            donations={getDonationsForCampaign(item.id)}
-            commentCount={getCommentCount(item.id)}
-            trending={isCampaignTrending(item)}
-            onDonate={(amount) => {
-              setDonateAmount(amount ?? 25);
-              setDonateCampaign(item);
-            }}
-            onLike={() => toggleLike(item.id)}
-            onSave={() => {
-              const nowSaved = toggleSave(item.id);
-              setToast(nowSaved ? 'Saved to profile' : 'Removed from saved');
-            }}
-          />
-        )}
-      />
+      )}
 
-      {donateCampaign && (
+      {canDonate && donateCampaign && (
         <DonateSheet
           visible={!!donateCampaign}
           campaignTitle={donateCampaign.title}
@@ -184,6 +194,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  chips: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm, backgroundColor: Colors.background },
+  list: { flex: 1, minHeight: 0 },
   listContent: { paddingBottom: Spacing.sm, flexGrow: 1 },
 });

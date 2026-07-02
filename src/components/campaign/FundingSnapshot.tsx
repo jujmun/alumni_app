@@ -16,10 +16,34 @@ type FundingSnapshotProps = {
 };
 
 const VARIANT_CONFIG = {
-  hero: { amountSize: 40, amountWeight: Fonts.display.bold, progressHeight: 12, showPill: true },
-  feed: { amountSize: 22, amountWeight: Fonts.display.bold, progressHeight: 8, showPill: false },
-  compact: { amountSize: 18, amountWeight: Fonts.display.semiBold, progressHeight: 6, showPill: false },
-  stat: { amountSize: 20, amountWeight: Fonts.display.bold, progressHeight: 0, showPill: false },
+  hero: {
+    amountSize: 40,
+    amountLineHeight: 50,
+    amountWeight: Fonts.display.bold,
+    progressHeight: 12,
+    showPill: true,
+  },
+  feed: {
+    amountSize: 22,
+    amountLineHeight: 28,
+    amountWeight: Fonts.display.bold,
+    progressHeight: 8,
+    showPill: false,
+  },
+  compact: {
+    amountSize: 18,
+    amountLineHeight: 24,
+    amountWeight: Fonts.display.semiBold,
+    progressHeight: 6,
+    showPill: false,
+  },
+  stat: {
+    amountSize: 20,
+    amountLineHeight: 26,
+    amountWeight: Fonts.display.bold,
+    progressHeight: 0,
+    showPill: false,
+  },
 } as const;
 
 export function FundingSnapshot({
@@ -56,6 +80,7 @@ export function FundingSnapshot({
               {
                 fontFamily: config.amountWeight,
                 fontSize: config.amountSize,
+                lineHeight: config.amountLineHeight,
                 color: Colors.secondary,
               },
             ]}>
@@ -114,8 +139,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   statTop: { justifyContent: 'center' },
-  amountBlock: { flex: 1, gap: 2 },
-  amount: { letterSpacing: -0.5 },
+  amountBlock: { flex: 1, gap: 2, overflow: 'visible' },
+  amount: { letterSpacing: -0.5, overflow: 'visible' },
   raisedLabel: { textTransform: 'lowercase', marginTop: 2 },
   percentPill: {
     backgroundColor: Colors.secondary,

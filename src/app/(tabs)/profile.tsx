@@ -6,6 +6,7 @@ import { ExploreCampaignCard } from '@/components/explore/ExploreCampaignCard';
 import { ProfileHeader } from '@/components/profile/ProfileHeader';
 import { EmptyState, ScreenContainer } from '@/components/shared/EmptyState';
 import { AppText } from '@/components/shared/AppText';
+import { ActionButton } from '@/components/shared/ActionButton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
@@ -19,7 +20,8 @@ export default function ProfileScreen() {
     getMyCampaigns,
     getSavedCampaigns,
     data,
-    getSocietyById,
+    perspective,
+    clearPerspective,
   } = useApp();
   const [tab, setTab] = useState<Tab>('campaigns');
 
@@ -28,6 +30,15 @@ export default function ProfileScreen() {
   const following = data.societies.filter((s) => data.followedSocietyIds.includes(s.id));
 
   const supportedCount = data.donations.filter((d) => d.donorId === currentUser.id).length;
+  const campusCampaigns =
+    perspective === 'college'
+      ? data.campaigns.filter((c) => c.campus === currentUser.school)
+      : [];
+
+  async function handleSwitchPerspective() {
+    await clearPerspective();
+    router.replace('/welcome');
+  }
 
   if (isLoading) {
     return (
@@ -47,8 +58,10 @@ export default function ProfileScreen() {
             <View style={styles.headerPad}>
               <ProfileHeader
                 user={currentUser}
+                perspective={perspective}
                 stats={{
-                  campaigns: myCampaigns.length,
+                  campaigns:
+                    perspective === 'college' ? campusCampaigns.length : myCampaigns.length,
                   supported: supportedCount,
                   following: following.length,
                   streak: data.engagement.supportStreak,
@@ -56,27 +69,31 @@ export default function ProfileScreen() {
                 badges={data.engagement.earnedBadges}
               />
 
-              <View style={styles.tabs}>
-                {(['campaigns', 'saved', 'following'] as Tab[]).map((t) => (
-                  <Pressable
-                    key={t}
-                    onPress={() => setTab(t)}
-                    style={[styles.tab, tab === t && styles.tabActive]}>
-                    <AppText variant="caption" bold={tab === t} style={tab === t ? styles.tabTextActive : styles.tabText}>
-                      {t === 'campaigns' ? 'My campaigns' : t === 'saved' ? 'Saved' : 'Following'}
-                    </AppText>
-                  </Pressable>
-                ))}
-              </View>
+              {perspective !== 'college' && (
+                <View style={styles.tabs}>
+                  {(['campaigns', 'saved', 'following'] as Tab[]).map((t) => (
+                    <Pressable
+                      key={t}
+                      onPress={() => setTab(t)}
+                      style={[styles.tab, tab === t && styles.tabActive]}>
+                      <AppText variant="caption" bold={tab === t} style={tab === t ? styles.tabTextActive : styles.tabText}>
+                        {t === 'campaigns' ? 'My campaigns' : t === 'saved' ? 'Saved' : 'Following'}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
           </>
         }
         data={
-          tab === 'campaigns'
-            ? myCampaigns
-            : tab === 'saved'
-              ? saved
-              : []
+          perspective === 'college'
+            ? campusCampaigns
+            : tab === 'campaigns'
+              ? myCampaigns
+              : tab === 'saved'
+                ? saved
+                : []
         }
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
@@ -86,7 +103,14 @@ export default function ProfileScreen() {
           </View>
         )}
         ListEmptyComponent={
-          tab === 'following' ? (
+          perspective === 'college' ? (
+            <View style={styles.cardPad}>
+              <EmptyState
+                title="No campus campaigns"
+                message="Fundraising campaigns at your institution will appear here."
+              />
+            </View>
+          ) : tab === 'following' ? (
             <View style={styles.followingList}>
               {following.length === 0 ? (
                 <EmptyState title="Not following anyone yet" message="Follow societies from campaign pages." />
@@ -117,11 +141,9 @@ export default function ProfileScreen() {
         }
       />
 
-      <Pressable style={styles.settings}>
-        <AppText variant="caption" muted>
-          Settings · Edit profile (coming soon)
-        </AppText>
-      </Pressable>
+      <View style={styles.footerActions}>
+        <ActionButton label="Switch perspective" variant="secondary" onPress={handleSwitchPerspective} />
+      </View>
     </ScreenContainer>
   );
 }
@@ -129,7 +151,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   headerPad: { paddingHorizontal: 16 },
-  tabs: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.lg },
+  tabs: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md, marginBottom: Spacing.lg },
   tab: {
     flex: 1,
     paddingVertical: Spacing.sm,
@@ -151,5 +173,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   societyName: { color: Colors.primary, fontSize: 15 },
-  settings: { padding: Spacing.lg, alignItems: 'center' },
+  footerActions: { padding: Spacing.lg, paddingBottom: Spacing.xxl },
 });

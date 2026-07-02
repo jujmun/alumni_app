@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { useRouter, type Href } from 'expo-router';
 
 import { AppText } from '@/components/shared/AppText';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -15,7 +14,6 @@ type NotificationRowProps = {
 const ICONS: Record<Notification['type'], string> = {
   donation: 'heart.fill',
   follow: 'person.badge.plus',
-  comment: 'bubble.left.fill',
   milestone: 'star.fill',
   save: 'bookmark.fill',
 };

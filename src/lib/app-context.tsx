@@ -14,20 +14,22 @@ import {
   mergeBadges,
   updateEngagementStreak,
 } from './engagement';
-import { loadAppData, saveAppData } from './storage';
-import { SEED_DATA } from './seed-data';
+import { loadAppData, loadPerspective, saveAppData, savePerspective } from './storage';
+import { PERSPECTIVE_PRESETS, SEED_DATA } from './seed-data';
+import { canDonate as getCanDonate } from './perspectives';
 import { daysUntil } from './format';
 import type {
   AppData,
+  AppPerspective,
   BadgeId,
   Campaign,
   Category,
-  Comment,
   CreateCampaignInput,
   Donation,
   FeedMode,
   Notification,
   Society,
+  Story,
   User,
 } from './types';
 
@@ -39,6 +41,10 @@ export type DonationResult = {
 
 type AppContextValue = {
   isLoading: boolean;
+  perspective: AppPerspective | null;
+  canDonate: boolean;
+  setPerspective: (perspective: AppPerspective) => Promise<void>;
+  clearPerspective: () => Promise<void>;
   data: AppData;
   currentUser: User;
   addCampaign: (input: CreateCampaignInput) => Campaign;
@@ -48,7 +54,6 @@ type AppContextValue = {
     amount: number;
     message?: string;
   }) => DonationResult;
-  addComment: (campaignId: string, body: string) => BadgeId[];
   toggleLike: (campaignId: string) => void;
   toggleSave: (campaignId: string) => boolean;
   toggleFollowSociety: (societyId: string) => BadgeId[];
@@ -67,8 +72,6 @@ type AppContextValue = {
     filter?: 'trending' | 'urgent' | 'all';
   }) => Campaign[];
   getDonationsForCampaign: (campaignId: string) => Donation[];
-  getCommentsForCampaign: (campaignId: string) => Comment[];
-  getCommentCount: (campaignId: string) => number;
   getNotifications: () => Notification[];
   getUnreadCount: () => number;
   isLiked: (campaignId: string) => boolean;
@@ -84,13 +87,16 @@ type AppContextValue = {
   };
   getSocietyActivity: (societyId: string) => {
     id: string;
-    type: 'donation' | 'comment' | 'update';
+    type: 'donation' | 'update';
     title: string;
     body: string;
     createdAt: string;
     campaignId: string;
   }[];
   getSocietyTopSupporters: (societyId: string) => { name: string; amount: number }[];
+  getActiveStories: () => Story[];
+  markStoryViewed: (storyId: string) => void;
+  isStoryViewed: (storyId: string) => boolean;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -104,6 +110,7 @@ function hasNotification(
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(SEED_DATA);
+  const [perspective, setPerspectiveState] = useState<AppPerspective | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const persist = useCallback(async (next: AppData) => {
@@ -167,15 +174,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadAppData()
-      .then((d) => {
-        const withDeadlines = checkDeadlineNotifications(d);
+    Promise.all([loadAppData(), loadPerspective()])
+      .then(([loadedData, loadedPerspective]) => {
+        const withDeadlines = checkDeadlineNotifications(loadedData);
         setData(withDeadlines);
-        if (withDeadlines !== d) saveAppData(withDeadlines);
+        setPerspectiveState(loadedPerspective);
+        if (withDeadlines !== loadedData) saveAppData(withDeadlines);
       })
       .catch(() => setData(SEED_DATA))
       .finally(() => setIsLoading(false));
   }, [checkDeadlineNotifications]);
+
+  const setPerspective = useCallback(
+    async (nextPerspective: AppPerspective) => {
+      const preset = PERSPECTIVE_PRESETS[nextPerspective];
+      const collegeUser = SEED_DATA.users.find((u) => u.id === 'user-5');
+      const hasCollegeUser = data.users.some((u) => u.id === 'user-5');
+      const users =
+        hasCollegeUser || !collegeUser ? data.users : [...data.users, collegeUser];
+
+      const next: AppData = {
+        ...data,
+        ...preset,
+        users,
+      };
+      await savePerspective(nextPerspective);
+      setPerspectiveState(nextPerspective);
+      await persist(next);
+    },
+    [data, persist],
+  );
+
+  const clearPerspective = useCallback(async () => {
+    await savePerspective(null);
+    setPerspectiveState(null);
+  }, []);
 
   const refreshData = useCallback(async () => {
     const d = await loadAppData();
@@ -186,6 +219,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => data.users.find((u) => u.id === data.currentUserId) ?? data.users[0],
     [data],
   );
+
+  const canDonate = useMemo(() => getCanDonate(perspective), [perspective]);
 
   const addNotificationToData = (
     appData: AppData,
@@ -319,35 +354,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         newBadges: engagementResult.newBadges,
         streakBroken: engagementResult.streakBroken,
       };
-    },
-    [data, persist, applyEngagement],
-  );
-
-  const addComment = useCallback(
-    (campaignId: string, body: string): BadgeId[] => {
-      if (!data || !body.trim()) return [];
-      const user = data.users.find((u) => u.id === data.currentUserId)!;
-      const comment: Comment = {
-        id: `cm-${Date.now()}`,
-        campaignId,
-        userId: user.id,
-        userName: user.name,
-        body: body.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      let next: AppData = { ...data, comments: [comment, ...data.comments] };
-      const campaign = data.campaigns.find((c) => c.id === campaignId);
-      if (campaign && campaign.organizerId === data.currentUserId) {
-        next = addNotificationToData(next, {
-          type: 'comment',
-          title: 'New comment',
-          body: `${user.name} commented on ${campaign.title}`,
-          campaignId,
-        });
-      }
-      const engagementResult = applyEngagement(next);
-      persist(engagementResult.data);
-      return engagementResult.newBadges;
     },
     [data, persist, applyEngagement],
   );
@@ -562,20 +568,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [data],
   );
 
-  const getCommentsForCampaign = useCallback(
-    (campaignId: string) =>
-      (data?.comments ?? [])
-        .filter((c) => c.campaignId === campaignId)
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    [data],
-  );
-
-  const getCommentCount = useCallback(
-    (campaignId: string) =>
-      (data?.comments ?? []).filter((c) => c.campaignId === campaignId).length,
-    [data],
-  );
-
   const getNotifications = useCallback(
     () =>
       [...(data?.notifications ?? [])].sort(
@@ -646,17 +638,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           campaignId: d.campaignId,
         });
       }
-      for (const c of data?.comments ?? []) {
-        if (!campaignIds.has(c.campaignId)) continue;
-        items.push({
-          id: c.id,
-          type: 'comment',
-          title: c.userName,
-          body: c.body,
-          createdAt: c.createdAt,
-          campaignId: c.campaignId,
-        });
-      }
       for (const campaign of data?.campaigns ?? []) {
         if (campaign.societyId !== societyId) continue;
         for (const u of campaign.updates) {
@@ -696,14 +677,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [data],
   );
 
+  const getActiveStories = useCallback((): Story[] => {
+    const now = Date.now();
+    const followed = new Set(data.followedSocietyIds);
+    return (data.stories ?? [])
+      .filter((s) => new Date(s.expiresAt).getTime() > now)
+      .sort((a, b) => {
+        const aFollowed = followed.has(a.societyId) ? 1 : 0;
+        const bFollowed = followed.has(b.societyId) ? 1 : 0;
+        if (aFollowed !== bFollowed) return bFollowed - aFollowed;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  }, [data.followedSocietyIds, data.stories]);
+
+  const isStoryViewed = useCallback(
+    (storyId: string) => (data.viewedStoryIds ?? []).includes(storyId),
+    [data.viewedStoryIds],
+  );
+
+  const markStoryViewed = useCallback(
+    (storyId: string) => {
+      if ((data.viewedStoryIds ?? []).includes(storyId)) return;
+      void persist({
+        ...data,
+        viewedStoryIds: [...(data.viewedStoryIds ?? []), storyId],
+      });
+    },
+    [data, persist],
+  );
+
   const value = useMemo(
     (): AppContextValue => ({
       isLoading,
+      perspective,
+      canDonate,
+      setPerspective,
+      clearPerspective,
       data,
       currentUser,
       addCampaign,
       addDonation,
-      addComment,
       toggleLike,
       toggleSave,
       toggleFollowSociety,
@@ -718,8 +731,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getFeedCampaigns,
       getExploreCampaigns,
       getDonationsForCampaign,
-      getCommentsForCampaign,
-      getCommentCount,
       getNotifications,
       getUnreadCount,
       isLiked,
@@ -731,14 +742,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getSocietyStats,
       getSocietyActivity,
       getSocietyTopSupporters,
+      getActiveStories,
+      markStoryViewed,
+      isStoryViewed,
     }),
     [
       isLoading,
+      perspective,
+      canDonate,
+      setPerspective,
+      clearPerspective,
       data,
       currentUser,
       addCampaign,
       addDonation,
-      addComment,
       toggleLike,
       toggleSave,
       toggleFollowSociety,
@@ -753,8 +770,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getFeedCampaigns,
       getExploreCampaigns,
       getDonationsForCampaign,
-      getCommentsForCampaign,
-      getCommentCount,
       getNotifications,
       getUnreadCount,
       isLiked,
@@ -766,6 +781,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       getSocietyStats,
       getSocietyActivity,
       getSocietyTopSupporters,
+      getActiveStories,
+      markStoryViewed,
+      isStoryViewed,
     ],
   );
 

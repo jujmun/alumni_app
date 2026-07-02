@@ -1,9 +1,17 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/shared/AppText';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { BADGE_LABELS } from '@/lib/engagement';
 import type { BadgeId } from '@/lib/types';
+
+const BADGE_EMOJI: Record<BadgeId, string> = {
+  first_donation: '💝',
+  repeat_supporter: '⭐',
+  campaign_launcher: '🚀',
+  society_champion: '🏆',
+  week_warrior: '🔥',
+};
 
 type BadgeRowProps = {
   badges: BadgeId[];
@@ -17,18 +25,15 @@ export function BadgeRow({ badges }: BadgeRowProps) {
       <AppText variant="label" muted style={styles.heading}>
         Achievements
       </AppText>
-      <View style={styles.row}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}>
         {badges.map((id) => {
           const badge = BADGE_LABELS[id];
           return (
             <View key={id} style={styles.badge}>
-              <AppText style={styles.emoji}>
-                {id === 'first_donation' && '💝'}
-                {id === 'repeat_supporter' && '⭐'}
-                {id === 'campaign_launcher' && '🚀'}
-                {id === 'society_champion' && '🏆'}
-                {id === 'week_warrior' && '🔥'}
-              </AppText>
+              <AppText style={styles.emoji}>{BADGE_EMOJI[id]}</AppText>
               <AppText variant="caption" bold style={styles.title}>
                 {badge.title}
               </AppText>
@@ -38,25 +43,25 @@ export function BadgeRow({ badges }: BadgeRowProps) {
             </View>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.sm },
-  heading: { marginTop: Spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  wrap: { width: '100%', gap: Spacing.sm, marginBottom: Spacing.md },
+  heading: { marginTop: Spacing.sm, textAlign: 'center' },
+  row: { gap: Spacing.sm, paddingHorizontal: Spacing.xs },
   badge: {
-    width: '47%',
-    backgroundColor: Colors.background,
+    width: 160,
+    backgroundColor: Colors.card,
     borderRadius: Radius.md,
     padding: Spacing.md,
     borderWidth: 1,
     borderColor: Colors.border,
-    gap: 2,
+    gap: 4,
   },
   emoji: { fontSize: 22 },
-  title: { color: Colors.primary, fontSize: 12 },
-  desc: { fontSize: 10, lineHeight: 14 },
+  title: { color: Colors.text, fontSize: 13 },
+  desc: { fontSize: 11, lineHeight: 15 },
 });

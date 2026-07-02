@@ -15,16 +15,12 @@ import { BottomTabInset, Colors, MaxContentWidth } from '@/constants/theme';
 const TAB_ICONS = {
   index: { ios: 'house.fill', android: 'home', web: 'home' },
   explore: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-  create: { ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' },
-  notifications: { ios: 'bell.fill', android: 'notifications', web: 'notifications' },
   profile: { ios: 'person.fill', android: 'person', web: 'person' },
 } as const;
 
 const TAB_LABELS = {
   index: 'Home',
   explore: 'Explore',
-  create: 'Create',
-  notifications: 'Alerts',
   profile: 'Profile',
 } as const;
 
@@ -39,12 +35,6 @@ export default function AppTabs() {
           </TabTrigger>
           <TabTrigger name="explore" href={'/explore' as Href} asChild>
             <TabButton tab="explore" />
-          </TabTrigger>
-          <TabTrigger name="create" href={'/create' as Href} asChild>
-            <TabButton tab="create" />
-          </TabTrigger>
-          <TabTrigger name="notifications" href={'/notifications' as Href} asChild>
-            <TabButton tab="notifications" />
           </TabTrigger>
           <TabTrigger name="profile" href={'/profile' as Href} asChild>
             <TabButton tab="profile" />

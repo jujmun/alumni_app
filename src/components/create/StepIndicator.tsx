@@ -12,41 +12,93 @@ type StepIndicatorProps = {
 export function StepIndicator({ current, total = 3, labels }: StepIndicatorProps) {
   return (
     <View style={styles.wrap}>
-      {Array.from({ length: total }).map((_, i) => (
-        <View key={i} style={styles.stepRow}>
-          <View style={[styles.dot, i <= current && styles.dotActive]}>
-            <AppText variant="caption" style={[styles.num, i <= current && styles.numActive]} bold>
-              {i + 1}
-            </AppText>
+      <View style={styles.track}>
+        {Array.from({ length: total }).map((_, i) => (
+          <View key={i} style={styles.stepCol}>
+            <View style={styles.dotRow}>
+              <View
+                style={[
+                  styles.line,
+                  i === 0 && styles.lineHidden,
+                  i > 0 && i <= current && styles.lineActive,
+                ]}
+              />
+              <View style={[styles.dot, i <= current && styles.dotActive]}>
+                <AppText variant="caption" style={[styles.num, i <= current && styles.numActive]} bold>
+                  {i + 1}
+                </AppText>
+              </View>
+              <View
+                style={[
+                  styles.line,
+                  i === total - 1 && styles.lineHidden,
+                  i < current && styles.lineActive,
+                ]}
+              />
+            </View>
+
+            {labels?.[i] ? (
+              <AppText
+                variant="caption"
+                muted={i !== current}
+                style={[styles.stepLabel, i === current && styles.labelActive]}
+                numberOfLines={1}>
+                {labels[i]}
+              </AppText>
+            ) : null}
           </View>
-          {labels?.[i] && (
-            <AppText variant="caption" muted style={i === current && styles.labelActive}>
-              {labels[i]}
-            </AppText>
-          )}
-          {i < total - 1 && <View style={[styles.line, i < current && styles.lineActive]} />}
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.lg },
-  stepRow: { flexDirection: 'row', alignItems: 'center' },
+  wrap: {
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  track: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  stepCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  dotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+  },
   dot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: Colors.card,
+    flexShrink: 0,
   },
   dotActive: { borderColor: Colors.secondary, backgroundColor: Colors.secondary },
-  num: { color: Colors.textMuted, fontSize: 12 },
+  num: { color: Colors.textMuted, fontSize: 13 },
   numActive: { color: Colors.card },
-  labelActive: { fontFamily: Fonts.sans.semiBold, color: Colors.secondary },
-  line: { width: 24, height: 2, backgroundColor: Colors.border, marginHorizontal: 4 },
+  line: {
+    flex: 1,
+    height: 2,
+    backgroundColor: Colors.border,
+  },
+  lineHidden: { backgroundColor: 'transparent' },
   lineActive: { backgroundColor: Colors.secondary },
+  stepLabel: {
+    textAlign: 'center',
+    fontSize: 12,
+    lineHeight: 16,
+    width: '100%',
+  },
+  labelActive: { fontFamily: Fonts.sans.semiBold, color: Colors.secondary },
 });

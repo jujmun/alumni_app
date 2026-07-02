@@ -68,7 +68,11 @@ export function CampaignMomentum({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
-  compact: { marginTop: Spacing.xs },
+  compact: {
+    paddingHorizontal: Spacing.md,
+    marginTop: -Spacing.xs,
+    marginBottom: Spacing.xs,
+  },
   chip: {
     backgroundColor: Colors.background,
     paddingHorizontal: Spacing.sm,

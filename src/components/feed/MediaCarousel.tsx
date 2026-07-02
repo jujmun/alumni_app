@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { RemoteImage } from '@/components/shared/RemoteImage';
 import { Colors } from '@/constants/theme';
@@ -9,6 +17,7 @@ type MediaCarouselProps = {
   height?: number;
   fill?: boolean;
   fallbackSeed?: string;
+  onImagePress?: () => void;
 };
 
 export function MediaCarousel({
@@ -16,6 +25,7 @@ export function MediaCarousel({
   height = 280,
   fill,
   fallbackSeed = 'campaign',
+  onImagePress,
 }: MediaCarouselProps) {
   const [index, setIndex] = useState(0);
   const width = Dimensions.get('window').width;
@@ -44,21 +54,37 @@ export function MediaCarousel({
         ref={scrollRef}
         horizontal
         pagingEnabled
+        nestedScrollEnabled
+        directionalLockEnabled
+        decelerationRate="fast"
+        disableIntervalMomentum
         showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
         style={fill ? styles.fill : undefined}
         onMomentumScrollEnd={(e) => {
           const i = Math.round(e.nativeEvent.contentOffset.x / width);
           setIndex(i);
         }}>
-        {validImages.map((uri, i) => (
-          <RemoteImage
-            key={`${uri}-${i}`}
-            uri={uri}
-            fallbackSeed={`${fallbackSeed}-${i}`}
-            style={{ width, height: imageHeight }}
-            contentFit="cover"
-          />
-        ))}
+        {validImages.map((uri, i) => {
+          const slide = (
+            <RemoteImage
+              uri={uri}
+              fallbackSeed={`${fallbackSeed}-${i}`}
+              style={{ width, height: imageHeight }}
+              contentFit="cover"
+            />
+          );
+
+          return onImagePress ? (
+            <Pressable key={`${uri}-${i}`} onPress={onImagePress} style={{ width }}>
+              {slide}
+            </Pressable>
+          ) : (
+            <View key={`${uri}-${i}`} style={{ width }}>
+              {slide}
+            </View>
+          );
+        })}
       </ScrollView>
       {validImages.length > 1 && (
         <View style={styles.dots}>

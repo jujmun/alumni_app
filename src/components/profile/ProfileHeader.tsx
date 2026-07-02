@@ -6,15 +6,26 @@ import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { BadgeRow } from '@/components/profile/BadgeRow';
 import { StreakBadge } from '@/components/profile/StreakBadge';
 import { Colors, Spacing } from '@/constants/theme';
-import type { BadgeId, User } from '@/lib/types';
+import type { AppPerspective, BadgeId, User } from '@/lib/types';
 
 type ProfileHeaderProps = {
   user: User;
+  perspective?: AppPerspective | null;
   stats: { campaigns: number; supported: number; following: number; streak: number };
   badges: BadgeId[];
 };
 
-export function ProfileHeader({ user, stats, badges }: ProfileHeaderProps) {
+function perspectiveBadgeLabel(perspective: AppPerspective | null | undefined, verified?: boolean) {
+  if (perspective === 'college') return 'Campus admin';
+  if (perspective === 'student' && verified) return 'Verified student';
+  if (perspective === 'alumni' && verified) return 'Verified alumni';
+  if (verified) return 'Verified';
+  return null;
+}
+
+export function ProfileHeader({ user, perspective, stats, badges }: ProfileHeaderProps) {
+  const badgeLabel = perspectiveBadgeLabel(perspective, user.verified);
+
   return (
     <View style={styles.wrap}>
       <Avatar name={user.name} imageUrl={user.avatarUrl} size={72} />
@@ -29,9 +40,9 @@ export function ProfileHeader({ user, stats, badges }: ProfileHeaderProps) {
           {user.bio}
         </AppText>
       )}
-      {user.verified && <VerifiedBadge label="Verified alumni" />}
+      {badgeLabel && <VerifiedBadge label={badgeLabel} />}
 
-      <StreakBadge streak={stats.streak} />
+      {perspective !== 'college' && <StreakBadge streak={stats.streak} />}
 
       <View style={styles.stats}>
         <Stat label="Campaigns" value={stats.campaigns} />
