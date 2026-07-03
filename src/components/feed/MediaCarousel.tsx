@@ -8,15 +8,17 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { RemoteImage } from '@/components/shared/RemoteImage';
-import { Colors } from '@/constants/theme';
+import { Colors, Gradients } from '@/constants/theme';
 
 type MediaCarouselProps = {
   images: string[];
   height?: number;
   fill?: boolean;
   fallbackSeed?: string;
+  bottomFade?: boolean;
   onImagePress?: () => void;
 };
 
@@ -25,6 +27,7 @@ export function MediaCarousel({
   height = 280,
   fill,
   fallbackSeed = 'campaign',
+  bottomFade = false,
   onImagePress,
 }: MediaCarouselProps) {
   const [index, setIndex] = useState(0);
@@ -41,6 +44,15 @@ export function MediaCarousel({
           style={{ width, height: fill ? ('100%' as const) : height }}
           label="Campaign photo"
         />
+        {bottomFade && (
+          <LinearGradient
+            colors={[...Gradients.imageFade]}
+            start={Gradients.verticalStart}
+            end={Gradients.verticalEnd}
+            pointerEvents="none"
+            style={styles.bottomFade}
+          />
+        )}
       </View>
     );
   }
@@ -86,6 +98,15 @@ export function MediaCarousel({
           );
         })}
       </ScrollView>
+      {bottomFade && (
+        <LinearGradient
+          colors={[...Gradients.imageFade]}
+          start={Gradients.verticalStart}
+          end={Gradients.verticalEnd}
+          pointerEvents="none"
+          style={styles.bottomFade}
+        />
+      )}
       {validImages.length > 1 && (
         <View style={styles.dots}>
           {validImages.map((_, i) => (
@@ -100,12 +121,21 @@ export function MediaCarousel({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   empty: { backgroundColor: Colors.background },
+  bottomFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: Gradients.imageFadeHeight,
+    zIndex: 1,
+  },
   dots: {
     position: 'absolute',
     bottom: 12,
     alignSelf: 'center',
     flexDirection: 'row',
     gap: 6,
+    zIndex: 2,
   },
   dot: {
     width: 6,

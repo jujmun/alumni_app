@@ -14,7 +14,16 @@ import {
   mergeBadges,
   updateEngagementStreak,
 } from './engagement';
-import { loadAppData, loadPerspective, saveAppData, savePerspective } from './storage';
+import {
+  clearAuthSession,
+  loadAppData,
+  loadAuthSession,
+  loadPerspective,
+  saveAppData,
+  saveAuthSession,
+  savePerspective,
+  clearPerspective as clearStoredPerspective,
+} from './storage';
 import { PERSPECTIVE_PRESETS, SEED_DATA } from './seed-data';
 import { canDonate as getCanDonate } from './perspectives';
 import { daysUntil } from './format';
@@ -41,6 +50,10 @@ export type DonationResult = {
 
 type AppContextValue = {
   isLoading: boolean;
+  isAuthenticated: boolean;
+  authEmail: string | null;
+  login: (email: string, password: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  logout: () => Promise<void>;
   perspective: AppPerspective | null;
   canDonate: boolean;
   setPerspective: (perspective: AppPerspective) => Promise<void>;
@@ -108,9 +121,12 @@ function hasNotification(
   return notifications.some((n) => `${n.type}-${n.campaignId}-${n.body}` === key);
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(SEED_DATA);
   const [perspective, setPerspectiveState] = useState<AppPerspective | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const persist = useCallback(async (next: AppData) => {
@@ -174,16 +190,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    Promise.all([loadAppData(), loadPerspective()])
-      .then(([loadedData, loadedPerspective]) => {
+    Promise.all([loadAppData(), loadPerspective(), loadAuthSession()])
+      .then(([loadedData, loadedPerspective, authSession]) => {
         const withDeadlines = checkDeadlineNotifications(loadedData);
         setData(withDeadlines);
         setPerspectiveState(loadedPerspective);
+        setAuthEmail(authSession?.email ?? null);
         if (withDeadlines !== loadedData) saveAppData(withDeadlines);
       })
       .catch(() => setData(SEED_DATA))
       .finally(() => setIsLoading(false));
   }, [checkDeadlineNotifications]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail) {
+      return { ok: false as const, error: 'Enter your email address' };
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      return { ok: false as const, error: 'Enter a valid email address' };
+    }
+    if (!password) {
+      return { ok: false as const, error: 'Enter your password' };
+    }
+
+    const session = { email: trimmedEmail, loggedInAt: new Date().toISOString() };
+    await saveAuthSession(session);
+    setAuthEmail(trimmedEmail);
+    return { ok: true as const };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await clearAuthSession();
+    setAuthEmail(null);
+  }, []);
 
   const setPerspective = useCallback(
     async (nextPerspective: AppPerspective) => {
@@ -206,7 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const clearPerspective = useCallback(async () => {
-    await savePerspective(null);
+    await clearStoredPerspective();
     setPerspectiveState(null);
   }, []);
 
@@ -709,6 +749,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     (): AppContextValue => ({
       isLoading,
+      isAuthenticated: authEmail !== null,
+      authEmail,
+      login,
+      logout,
       perspective,
       canDonate,
       setPerspective,
@@ -748,6 +792,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }),
     [
       isLoading,
+      authEmail,
+      login,
+      logout,
       perspective,
       canDonate,
       setPerspective,

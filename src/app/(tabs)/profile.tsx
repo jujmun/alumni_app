@@ -22,6 +22,7 @@ export default function ProfileScreen() {
     data,
     perspective,
     clearPerspective,
+    logout,
   } = useApp();
   const [tab, setTab] = useState<Tab>('campaigns');
 
@@ -38,6 +39,11 @@ export default function ProfileScreen() {
   async function handleSwitchPerspective() {
     await clearPerspective();
     router.replace('/welcome');
+  }
+
+  async function handleSignOut() {
+    await logout();
+    router.replace('/login');
   }
 
   if (isLoading) {
@@ -143,6 +149,7 @@ export default function ProfileScreen() {
 
       <View style={styles.footerActions}>
         <ActionButton label="Switch perspective" variant="secondary" onPress={handleSwitchPerspective} />
+        <ActionButton label="Sign out" variant="ghost" onPress={handleSignOut} />
       </View>
     </ScreenContainer>
   );
@@ -173,5 +180,5 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   societyName: { color: Colors.primary, fontSize: 15 },
-  footerActions: { padding: Spacing.lg, paddingBottom: Spacing.xxl },
+  footerActions: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.sm },
 });

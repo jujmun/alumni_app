@@ -1,30 +1,29 @@
-import { Dimensions, Pressable, Share, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter, type Href } from 'expo-router';
 
 import { FundingSnapshot } from '@/components/campaign/FundingSnapshot';
-import { CampaignMomentum } from '@/components/campaign/CampaignMomentum';
-import { RecentSupporters } from '@/components/campaign/RecentSupporters';
-import { LikeButton } from '@/components/feed/LikeButton';
+import { CampaignStory } from '@/components/feed/CampaignStory';
+import { FeedActionRail } from '@/components/feed/FeedActionRail';
 import { MediaCarousel } from '@/components/feed/MediaCarousel';
 import { AppText } from '@/components/shared/AppText';
 import { Avatar } from '@/components/shared/Avatar';
+import { ImageBlurScrim } from '@/components/shared/ImageBlurScrim';
 import { VerifiedBadge } from '@/components/shared/VerifiedBadge';
 import { ActionButton } from '@/components/shared/ActionButton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useHaptics } from '@/hooks/use-haptics';
-import { campaignShareMessage, timeAgo } from '@/lib/format';
-import type { Campaign, Donation, User } from '@/lib/types';
-
-const IMAGE_SIZE = Dimensions.get('window').width;
+import { formatShortDate } from '@/lib/format';
+import type { Campaign, User } from '@/lib/types';
 
 type FeedPostProps = {
   campaign: Campaign;
   organizer?: User;
   liked: boolean;
   saved: boolean;
-  donations: Donation[];
-  trending?: boolean;
+  height: number;
+  topInset: number;
+  bottomInset: number;
   showDonate?: boolean;
   onDonate: (amount?: number) => void;
   onLike: () => void;
@@ -36,32 +35,41 @@ export function FeedPost({
   organizer,
   liked,
   saved,
-  donations,
-  trending = false,
+  height,
+  topInset,
+  bottomInset,
   showDonate = true,
   onDonate,
   onLike,
   onSave,
 }: FeedPostProps) {
   const router = useRouter();
-  const haptics = useHaptics();
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [bottomHeight, setBottomHeight] = useState(0);
   const images = [campaign.coverImageUrl, ...campaign.imageUrls.filter((u) => u !== campaign.coverImageUrl)];
 
-  async function handleShare() {
-    await Share.share({ message: campaignShareMessage(campaign.title, campaign.id) });
-  }
-
-  function handleSave() {
-    haptics.light();
-    onSave();
-  }
-
   return (
-    <View style={styles.post}>
+    <View style={[styles.post, { height }]}>
+      <View style={styles.mediaLayer}>
+        <MediaCarousel
+          images={images}
+          fill
+          fallbackSeed={campaign.id}
+          onImagePress={() => router.push(`/campaign/${campaign.id}` as Href)}
+        />
+      </View>
+
+      {headerHeight > 0 && (
+        <ImageBlurScrim
+          style={[styles.topBlur, { top: topInset, height: headerHeight }]}
+        />
+      )}
+
       <Pressable
-        style={styles.postHeader}
+        style={[styles.postHeader, { top: topInset }]}
+        onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
         onPress={() => router.push(`/campaign/${campaign.id}` as Href)}>
-        <Avatar name={organizer?.name ?? campaign.societyName} imageUrl={organizer?.avatarUrl} size={32} />
+        <Avatar name={organizer?.name ?? campaign.societyName} imageUrl={organizer?.avatarUrl} size={36} />
         <View style={styles.postHeaderText}>
           <View style={styles.nameRow}>
             <AppText bold style={styles.societyName}>
@@ -70,7 +78,7 @@ export function FeedPost({
             {campaign.verified && <VerifiedBadge compact />}
           </View>
           <AppText variant="caption" muted>
-            {timeAgo(campaign.createdAt)}
+            {formatShortDate(campaign.createdAt)}
           </AppText>
         </View>
         <SymbolView
@@ -80,74 +88,50 @@ export function FeedPost({
         />
       </Pressable>
 
-      <MediaCarousel
-        images={images}
-        height={IMAGE_SIZE}
-        fallbackSeed={campaign.id}
-        onImagePress={() => router.push(`/campaign/${campaign.id}` as Href)}
-      />
-
-      <View style={styles.actions}>
-        <View style={styles.actionsLeft}>
-          <View style={styles.actionWithCount}>
-            <LikeButton liked={liked} onPress={onLike} />
-            {campaign.likeCount > 0 && (
-              <AppText variant="caption" bold style={styles.count}>
-                {campaign.likeCount.toLocaleString()}
-              </AppText>
-            )}
-          </View>
-          <Pressable onPress={handleShare} hitSlop={10}>
-            <SymbolView
-              name={{ ios: 'paperplane', android: 'send', web: 'send' }}
-              size={24}
-              tintColor={Colors.text}
-            />
-          </Pressable>
-        </View>
-        <Pressable onPress={handleSave} hitSlop={10} style={styles.actionWithCount}>
-          <SymbolView
-            name={{ ios: saved ? 'bookmark.fill' : 'bookmark', android: 'bookmark_border', web: 'bookmark_border' }}
-            size={24}
-            tintColor={Colors.text}
-          />
-          {campaign.saveCount > 0 && (
-            <AppText variant="caption" bold style={styles.count}>
-              {campaign.saveCount.toLocaleString()}
-            </AppText>
-          )}
-        </Pressable>
-      </View>
-
-      <CampaignMomentum campaign={campaign} donations={donations} trending={trending} compact />
-
-      <View style={styles.body}>
-        <FundingSnapshot
-          variant="feed"
-          raised={campaign.raised}
-          goal={campaign.goal}
-          donorCount={campaign.donorCount}
-        />
-
-        <RecentSupporters donations={donations} compact />
-
-        <AppText style={styles.caption}>
-          <AppText bold>{campaign.societyName}</AppText>{' '}
-          <AppText>{campaign.title}</AppText>
-          {' — '}
-          <AppText muted>{campaign.shortDescription}</AppText>
-        </AppText>
-
-        {showDonate && (
-          <View style={styles.donateRow}>
-            <ActionButton label="Donate" onPress={() => onDonate()} compact style={styles.donateBtn} />
-            <Pressable style={styles.quickChip} onPress={() => onDonate(25)}>
-              <AppText variant="caption" bold style={styles.quickChipText}>
-                £25
-              </AppText>
-            </Pressable>
-          </View>
+      <View style={[styles.bottomZone, { bottom: bottomInset }]} pointerEvents="box-none">
+        {bottomHeight > 0 && (
+          <ImageBlurScrim style={[styles.bottomBlur, { height: bottomHeight }]} />
         )}
+
+        <View
+          style={styles.body}
+          onLayout={(e) => setBottomHeight(e.nativeEvent.layout.height)}>
+          <CampaignStory title={campaign.title} shortDescription={campaign.shortDescription} />
+
+          <View style={styles.bottomRow}>
+            <View style={styles.fundingPanel}>
+              <FundingSnapshot
+                variant="feed"
+                raised={campaign.raised}
+                goal={campaign.goal}
+                donorCount={campaign.donorCount}
+                showPercentEnd={false}
+              />
+            </View>
+
+            <FeedActionRail
+              campaignId={campaign.id}
+              campaignTitle={campaign.title}
+              liked={liked}
+              saved={saved}
+              likeCount={campaign.likeCount}
+              saveCount={campaign.saveCount}
+              onLike={onLike}
+              onSave={onSave}
+            />
+          </View>
+
+          {showDonate && (
+            <View style={styles.donateRow}>
+              <ActionButton label="Donate" onPress={() => onDonate()} compact style={styles.donateBtn} />
+              <Pressable style={styles.quickChip} onPress={() => onDonate(25)}>
+                <AppText variant="caption" bold style={styles.quickChipText}>
+                  £25
+                </AppText>
+              </Pressable>
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -155,38 +139,66 @@ export function FeedPost({
 
 const styles = StyleSheet.create({
   post: {
-    backgroundColor: Colors.card,
-    marginBottom: Spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
+    width: '100%',
+    overflow: 'hidden',
+    backgroundColor: Colors.text,
+  },
+  mediaLayer: {
+    ...StyleSheet.absoluteFill,
+  },
+  topBlur: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 1,
   },
   postHeader: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     gap: Spacing.sm,
+    zIndex: 2,
   },
   postHeaderText: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   societyName: { fontSize: 14 },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+  bottomZone: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 2,
   },
-  actionsLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.lg },
-  actionWithCount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  count: { color: Colors.text, fontSize: 13 },
+  bottomBlur: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 0,
+  },
   body: {
     paddingHorizontal: Spacing.md,
-    paddingBottom: Spacing.lg,
-    gap: Spacing.sm,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+    gap: Spacing.md,
+    zIndex: 1,
   },
-  caption: { fontSize: 14, lineHeight: 20 },
-  donateRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center', marginTop: Spacing.xs },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  fundingPanel: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    padding: Spacing.md,
+  },
+  donateRow: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
   donateBtn: { flex: 1 },
   quickChip: {
     paddingHorizontal: Spacing.lg,
@@ -194,7 +206,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
     borderColor: Colors.accent,
-    backgroundColor: Colors.background,
+    backgroundColor: 'rgba(255,248,241,0.9)',
   },
   quickChipText: { color: Colors.accent },
 });

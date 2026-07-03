@@ -1,5 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,15 +17,20 @@ import { FeedHeader } from '@/components/feed/FeedHeader';
 import { FeedPost } from '@/components/feed/FeedPost';
 import { StoriesRow } from '@/components/feed/StoriesRow';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ImageBlurScrim } from '@/components/shared/ImageBlurScrim';
 import { Toast } from '@/components/shared/Toast';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { useTabBarPadding } from '@/hooks/use-tab-bar-padding';
 import { BADGE_LABELS } from '@/lib/engagement';
 import { useApp } from '@/lib/app-context';
 import type { Campaign, FeedMode } from '@/lib/types';
 
+const FEED_HEADER_HEIGHT = 52;
+const STORIES_ROW_HEIGHT = 112;
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const tabPadding = useTabBarPadding();
   const router = useRouter();
   const {
@@ -29,16 +41,13 @@ export default function HomeScreen() {
     getActiveStories,
     markStoryViewed,
     isStoryViewed,
-    getDonationsForCampaign,
     isLiked,
     isSaved,
-    isCampaignTrending,
     toggleLike,
     toggleSave,
     addDonation,
     refreshData,
     currentUser,
-    data,
     perspective,
     canDonate,
   } = useApp();
@@ -55,7 +64,20 @@ export default function HomeScreen() {
 
   const feedMode: FeedMode = perspective === 'alumni' ? 'following' : 'for_you';
   const campaigns = useMemo(() => getFeedCampaigns(feedMode), [getFeedCampaigns, feedMode]);
+  const stories = useMemo(() => getActiveStories(), [getActiveStories]);
+  const hasStories = stories.length > 0;
+  const postTopInset = insets.top + FEED_HEADER_HEIGHT + (hasStories ? STORIES_ROW_HEIGHT : 0);
+  const chromeBlurHeight = insets.top + FEED_HEADER_HEIGHT + (hasStories ? STORIES_ROW_HEIGHT : 0);
   const hideToast = useCallback(() => setToast(null), []);
+
+  const getItemLayout = useCallback(
+    (_: ArrayLike<Campaign> | null | undefined, index: number) => ({
+      length: windowHeight,
+      offset: windowHeight * index,
+      index,
+    }),
+    [windowHeight],
+  );
 
   async function onRefresh() {
     setRefreshing(true);
@@ -79,43 +101,43 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top, paddingBottom: tabPadding }]}>
-      <FeedHeader />
-
+    <View style={styles.container}>
       {perspective === 'college' ? (
-        <CampusDashboard refreshing={refreshing} onRefresh={onRefresh} />
+        <View style={[styles.collegeWrap, { paddingTop: insets.top, paddingBottom: tabPadding }]}>
+          <FeedHeader />
+          <CampusDashboard refreshing={refreshing} onRefresh={onRefresh} />
+        </View>
       ) : (
-        <FlatList
+        <>
+          <FlatList
             data={campaigns}
             keyExtractor={(item) => item.id}
             style={styles.list}
             showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-            contentContainerStyle={styles.listContent}
+            pagingEnabled
+            snapToInterval={windowHeight}
+            snapToAlignment="start"
+            decelerationRate="fast"
+            disableIntervalMomentum
+            getItemLayout={getItemLayout}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
             }
-            ListHeaderComponent={
-              <StoriesRow
-                stories={getActiveStories()}
-                getSocietyById={getSocietyById}
-                isStoryViewed={isStoryViewed}
-                onMarkViewed={markStoryViewed}
-              />
-            }
             ListEmptyComponent={
-              <EmptyState
-                title={feedMode === 'following' ? 'No followed campaigns' : 'No campaigns yet'}
-                message={
-                  feedMode === 'following'
-                    ? 'Follow societies from campaign pages to see their campaigns here.'
-                    : 'Explore campus causes or create your first campaign.'
-                }
-                actionLabel={feedMode === 'following' ? 'Explore' : 'Create campaign'}
-                onAction={() =>
-                  router.push((feedMode === 'following' ? '/explore' : '/create') as Href)
-                }
-              />
+              <View style={[styles.emptyWrap, { height: windowHeight, paddingTop: postTopInset, paddingBottom: tabPadding }]}>
+                <EmptyState
+                  title={feedMode === 'following' ? 'No followed campaigns' : 'No campaigns yet'}
+                  message={
+                    feedMode === 'following'
+                      ? 'Follow societies from campaign pages to see their campaigns here.'
+                      : 'Explore campus causes or create your first campaign.'
+                  }
+                  actionLabel={feedMode === 'following' ? 'Explore' : 'Create campaign'}
+                  onAction={() =>
+                    router.push((feedMode === 'following' ? '/explore' : '/create') as Href)
+                  }
+                />
+              </View>
             }
             renderItem={({ item }) => (
               <FeedPost
@@ -123,8 +145,9 @@ export default function HomeScreen() {
                 organizer={getUserById(item.organizerId)}
                 liked={isLiked(item.id)}
                 saved={isSaved(item.id)}
-                donations={getDonationsForCampaign(item.id)}
-                trending={isCampaignTrending(item)}
+                height={windowHeight}
+                topInset={postTopInset}
+                bottomInset={tabPadding}
                 showDonate={canDonate}
                 onDonate={(amount) => {
                   setDonateAmount(amount ?? 25);
@@ -138,6 +161,23 @@ export default function HomeScreen() {
               />
             )}
           />
+
+          <View style={styles.overlayChrome} pointerEvents="box-none">
+            <ImageBlurScrim
+              style={[styles.chromeBlur, { height: chromeBlurHeight }]}
+            />
+            <View style={{ paddingTop: insets.top }}>
+              <FeedHeader overlay />
+              <StoriesRow
+                stories={stories}
+                getSocietyById={getSocietyById}
+                isStoryViewed={isStoryViewed}
+                onMarkViewed={markStoryViewed}
+                overlay
+              />
+            </View>
+          </View>
+        </>
       )}
 
       {canDonate && donateCampaign && (
@@ -192,8 +232,25 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  list: { flex: 1, minHeight: 0 },
-  listContent: { paddingBottom: Spacing.sm, flexGrow: 1 },
+  container: { flex: 1, backgroundColor: Colors.text },
+  collegeWrap: { flex: 1, backgroundColor: Colors.background },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background },
+  list: { flex: 1 },
+  overlayChrome: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
+  chromeBlur: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  emptyWrap: {
+    justifyContent: 'center',
+    backgroundColor: Colors.background,
+  },
 });

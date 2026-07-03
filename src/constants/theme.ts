@@ -85,6 +85,15 @@ export const cardShadow = Platform.select({
   default: {},
 });
 
+/** Feed image-bottom fade into card content */
+export const Gradients = {
+  imageFade: ['transparent', 'rgba(255,248,241,0.75)', Colors.card] as const,
+  imageFadeHeight: 120,
+  imageFadeOverlap: 110,
+  verticalStart: { x: 0, y: 0 },
+  verticalEnd: { x: 0, y: 1 },
+} as const;
+
 export const Fonts = {
   /** Manrope — headings, logo, hero numbers */
   display: {

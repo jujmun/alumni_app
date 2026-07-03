@@ -11,6 +11,10 @@ export function getPercent(raised: number, goal: number): number {
   return Math.min(100, Math.round((raised / goal) * 100));
 }
 
+export function formatShortDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 export function timeAgo(isoDate: string): string {
   const diff = Date.now() - new Date(isoDate).getTime();
   const minutes = Math.floor(diff / 60000);

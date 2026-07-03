@@ -4,24 +4,35 @@ import { useRouter, useSegments } from 'expo-router';
 import { useApp } from '@/lib/app-context';
 
 export function PerspectiveGuard({ children }: { children: ReactNode }) {
-  const { isLoading, perspective } = useApp();
+  const { isLoading, isAuthenticated, perspective } = useApp();
   const router = useRouter();
   const segments = useSegments();
 
   useEffect(() => {
     if (isLoading) return;
 
+    const onLogin = segments[0] === 'login';
     const onWelcome = segments[0] === 'welcome';
 
-    if (!perspective && !onWelcome) {
+    if (!isAuthenticated && !onLogin) {
+      router.replace('/login');
+      return;
+    }
+
+    if (isAuthenticated && onLogin) {
+      router.replace(perspective ? '/' : '/welcome');
+      return;
+    }
+
+    if (isAuthenticated && !perspective && !onWelcome) {
       router.replace('/welcome');
       return;
     }
 
-    if (perspective && onWelcome) {
+    if (isAuthenticated && perspective && onWelcome) {
       router.replace('/');
     }
-  }, [isLoading, perspective, segments, router]);
+  }, [isLoading, isAuthenticated, perspective, segments, router]);
 
   return children;
 }

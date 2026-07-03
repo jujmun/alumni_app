@@ -8,7 +8,7 @@ import { AppText } from '@/components/shared/AppText';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/app-context';
 
-export function FeedHeader() {
+export function FeedHeader({ overlay = false }: { overlay?: boolean }) {
   const router = useRouter();
   const { getUnreadCount, perspective } = useApp();
   const unread = getUnreadCount();
@@ -17,7 +17,7 @@ export function FeedHeader() {
 
   return (
     <>
-      <View style={styles.bar}>
+      <View style={[styles.bar, overlay && styles.barOverlay]}>
         {showCreate ? (
           <Pressable onPress={() => router.push('/create' as Href)} hitSlop={12} style={styles.side}>
             <SymbolView
@@ -74,6 +74,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border,
     backgroundColor: Colors.background,
+  },
+  barOverlay: {
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
   },
   side: { width: 64, alignItems: 'flex-start' },
   sideRight: {

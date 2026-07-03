@@ -12,6 +12,7 @@ type FundingSnapshotProps = {
   variant: 'hero' | 'feed' | 'compact' | 'stat';
   showProgress?: boolean;
   showDonors?: boolean;
+  showPercentEnd?: boolean;
   style?: ViewStyle;
 };
 
@@ -24,8 +25,8 @@ const VARIANT_CONFIG = {
     showPill: true,
   },
   feed: {
-    amountSize: 22,
-    amountLineHeight: 28,
+    amountSize: 26,
+    amountLineHeight: 34,
     amountWeight: Fonts.display.bold,
     progressHeight: 8,
     showPill: false,
@@ -53,6 +54,7 @@ export function FundingSnapshot({
   variant,
   showProgress = variant !== 'stat',
   showDonors = true,
+  showPercentEnd,
   style,
 }: FundingSnapshotProps) {
   const percent = getPercent(raised, goal);
@@ -104,7 +106,7 @@ export function FundingSnapshot({
           percent={percent}
           height={config.progressHeight}
           fundingTrack
-          showPercentEnd={variant === 'feed'}
+          showPercentEnd={showPercentEnd ?? false}
         />
       )}
 

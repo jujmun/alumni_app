@@ -12,6 +12,7 @@ type StoriesRowProps = {
   getSocietyById: (id: string) => Society | undefined;
   isStoryViewed: (storyId: string) => boolean;
   onMarkViewed: (storyId: string) => void;
+  overlay?: boolean;
 };
 
 export function StoriesRow({
@@ -19,6 +20,7 @@ export function StoriesRow({
   getSocietyById,
   isStoryViewed,
   onMarkViewed,
+  overlay = false,
 }: StoriesRowProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
@@ -37,7 +39,7 @@ export function StoriesRow({
 
   return (
     <>
-      <View style={styles.wrap}>
+      <View style={[styles.wrap, overlay && styles.wrapOverlay]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -83,6 +85,10 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     backgroundColor: Colors.background,
     paddingVertical: Spacing.sm,
+  },
+  wrapOverlay: {
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
   },
   scroll: {
     paddingHorizontal: Spacing.md,

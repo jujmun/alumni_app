@@ -53,6 +53,7 @@ export default function RootLayout() {
             headerShown: false,
             contentStyle: { backgroundColor: Colors.background },
           }}>
+          <Stack.Screen name="login" />
           <Stack.Screen name="welcome" />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="notifications" options={{ animation: 'slide_from_right' }} />
